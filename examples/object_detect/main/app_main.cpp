@@ -2,6 +2,10 @@
 #include "who_detect_app_lcd.hpp"
 #include "who_detect_app_term.hpp"
 #include "bsp/esp-bsp.h"
+#include "model_selection.hpp"
+#include "yolo_model_test.hpp"
+#include "yolo_detect.hpp"
+
 #if defined(CONFIG_HUMAN_FACE_DETECT_MODEL_LOCATION)
 #include "human_face_detect.hpp"
 #elif defined(CONFIG_PEDESTRIAN_DETECT_MODEL_LOCATION)
@@ -17,7 +21,11 @@ using namespace who::app;
 
 dl::detect::Detect *get_detect_model()
 {
-#if defined(CONFIG_HUMAN_FACE_DETECT_MODEL_LOCATION)
+#if ACTIVE_MODEL == MODEL_YOLOV8 || ACTIVE_MODEL == MODEL_YOLOV9
+
+    return new YoloDetect();
+
+#elif defined(CONFIG_HUMAN_FACE_DETECT_MODEL_LOCATION)
     return new HumanFaceDetect(static_cast<HumanFaceDetect::model_type_t>(CONFIG_DEFAULT_HUMAN_FACE_DETECT_MODEL),
                                false);
 #elif defined(CONFIG_PEDESTRIAN_DETECT_MODEL_LOCATION)
@@ -64,6 +72,12 @@ void run_detect_term()
 
 extern "C" void app_main(void)
 {
+    #if 0
+
+        test_yolo_model();
+        return;
+
+    #endif
     vTaskPrioritySet(xTaskGetCurrentTaskHandle(), 5);
 #if CONFIG_HUMAN_FACE_DETECT_MODEL_IN_SDCARD || CONFIG_PEDESTRIAN_DETECT_MODEL_IN_SDCARD || \
     CONFIG_CAT_DETECT_MODEL_IN_SDCARD || CONFIG_DOG_DETECT_MODEL_IN_SDCARD

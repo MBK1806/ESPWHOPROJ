@@ -2,9 +2,14 @@ build/
 
 sdkconfig
 sdkconfig.old
+sdkconfig.before_yolo
 
 .vscode/
 
 managed_components/
 
 .clangd
+
+captures/
+__pycache__/
+*.pyc
