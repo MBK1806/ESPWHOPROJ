@@ -1,4 +1,0 @@
-dependencies:
-  espressif/eigen:
-    version: "*"
-    require: "public"
