@@ -1,4 +1,5 @@
 #include "who_detect.hpp"
+#include "esp_timer.h"
 
 namespace who {
 namespace detect {
@@ -78,7 +79,19 @@ void WhoDetect::task()
         auto fb = m_frame_cap_node->cam_fb_peek();
         int64_t timestamp = fb->timestamp;
         dl::image::img_t img = frame2img(fb);
+        int64_t start_time = esp_timer_get_time();
+
         auto &res = m_model->run(img);
+
+        int64_t end_time = esp_timer_get_time();
+
+        float inference_ms = (end_time - start_time) / 1000.0f;
+        float fps = inference_ms > 0 ? 1000.0f / inference_ms : 0.0f;
+
+        if (!res.empty()) {
+            ESP_LOGI("PERFORMANCE", "Inference time: %.2f ms", inference_ms);
+            ESP_LOGI("PERFORMANCE", "Inference FPS: %.2f", fps);
+        }
         if (m_inv_rescale_x && m_inv_rescale_y && m_rescale_max_w && m_rescale_max_h) {
             rescale_detect_result(res);
         }
