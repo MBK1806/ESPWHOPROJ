@@ -4,7 +4,8 @@ sdkconfig
 sdkconfig.old
 sdkconfig.before_yolo
 
-.vscode/
+!examples/object_detect/.vscode/
+!examples/object_detect/.vscode/*.json
 
 managed_components/
 
@@ -13,3 +14,8 @@ managed_components/
 captures/
 __pycache__/
 *.pyc
+.pedestrian-local.json
+.pedestrian.lock
+
+!/.vscode/
+!/.vscode/*.json

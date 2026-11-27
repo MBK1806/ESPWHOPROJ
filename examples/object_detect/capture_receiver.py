@@ -7,11 +7,19 @@ from PIL import Image
 from pathlib import Path
 from datetime import datetime
 
-PORT = "COM6"
-BAUD = 115200
+import argparse
 
-CAPTURE_DIR = Path(__file__).resolve().parent / "captures"
-CAPTURE_DIR.mkdir(exist_ok=True)
+parser = argparse.ArgumentParser(description="Pedestrian image receiver")
+parser.add_argument("--port", default="COM6")
+parser.add_argument("--baud", type=int, default=115200)
+parser.add_argument("--model", choices=["PICO", "YOLOv8n", "YOLOv9t"])
+parser.add_argument("--output", type=Path)
+args = parser.parse_args()
+PORT, BAUD = args.port, args.baud
+CAPTURE_DIR = args.output or Path(__file__).resolve().parent / "captures"
+if args.model:
+    CAPTURE_DIR = CAPTURE_DIR / args.model
+CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
 
 ser = serial.Serial(PORT, BAUD, timeout=2)
 

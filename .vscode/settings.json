@@ -1,0 +1,9 @@
+{
+  "idf.buildPath": "${workspaceFolder}/examples/object_detect/build",
+  "idf.flashType": "UART",
+  "idf.cmakeCompilerArgs": [
+    "-DBSP=esp32_s3_eye_noglib",
+    "-DDETECT_MODEL=pedestrian_detect",
+    "-DSDKCONFIG_DEFAULTS=sdkconfig.bsp.esp32_s3_eye_noglib"
+  ]
+}
