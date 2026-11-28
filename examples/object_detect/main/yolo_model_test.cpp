@@ -10,6 +10,8 @@
 extern const uint8_t yolo_model[] asm("_binary_yolov8n_split_s3_espdl_start");
 #elif ACTIVE_MODEL == MODEL_YOLOV9
 extern const uint8_t yolo_model[] asm("_binary_yolov9t_split_s3_espdl_start");
+#elif ACTIVE_MODEL == MODEL_YOLO11
+extern const uint8_t yolo_model[] asm("_binary_yolo11n_split_s3_espdl_start");
 #endif
 
 static const char *TAG = "YOLO_TEST";

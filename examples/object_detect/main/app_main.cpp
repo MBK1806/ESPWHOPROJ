@@ -1,4 +1,8 @@
 #include "frame_cap_pipeline.hpp"
+#include "model_selection.hpp"
+#if ACTIVE_MODEL != MODEL_PICO
+#include "yolo_detect.hpp"
+#endif
 #include "who_detect_app_lcd.hpp"
 #include "who_detect_app_term.hpp"
 #include "bsp/esp-bsp.h"
@@ -21,8 +25,12 @@ dl::detect::Detect *get_detect_model()
     return new HumanFaceDetect(static_cast<HumanFaceDetect::model_type_t>(CONFIG_DEFAULT_HUMAN_FACE_DETECT_MODEL),
                                false);
 #elif defined(CONFIG_PEDESTRIAN_DETECT_MODEL_LOCATION)
+    #if ACTIVE_MODEL != MODEL_PICO
+    return new YoloDetect();
+    #else
     return new PedestrianDetect(static_cast<PedestrianDetect::model_type_t>(CONFIG_DEFAULT_PEDESTRIAN_DETECT_MODEL),
                                 false);
+    #endif
 #elif defined(CONFIG_CAT_DETECT_MODEL_LOCATION)
     return new CatDetect(static_cast<CatDetect::model_type_t>(CONFIG_DEFAULT_CAT_DETECT_MODEL), false);
 #elif defined(CONFIG_DOG_DETECT_MODEL_LOCATION)

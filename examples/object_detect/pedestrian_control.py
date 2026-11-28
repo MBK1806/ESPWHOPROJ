@@ -5,7 +5,7 @@ from contextlib import contextmanager
 ROOT=Path(__file__).resolve().parent
 STATE=ROOT/'.pedestrian-local.json'
 HEADER=ROOT/'main/model_selection.hpp'
-MODELS={'PICO':'MODEL_PICO','YOLOv8n':'MODEL_YOLOV8','YOLOv9t':'MODEL_YOLOV9'}
+MODELS={'PICO':'MODEL_PICO','YOLOv8n':'MODEL_YOLOV8','YOLOv9t':'MODEL_YOLOV9','YOLO11n':'MODEL_YOLO11'}
 state=json.loads(STATE.read_text()) if STATE.exists() else {}
 def save(): STATE.write_text(json.dumps(state,indent=2))
 def choose(title, items):
@@ -82,13 +82,11 @@ def build(): idf('build')
 def flash():
     p=get_port(); idf('-p',p,'build','flash'); state['flashed']={'port':p,'model':model()}; save()
 def capture():
-    dependencies(); p=get_port(); m=model()
-    if state.get('flashed')!={'port':p,'model':m}:
-        if input(f'Confirm {m} is actually flashed on {p} [y/N]: ').lower()!='y': return
-    subprocess.run([sys.executable,'-u',str(ROOT/'capture_receiver.py'),'--port',p,'--model',m],cwd=ROOT,check=True)
+    print('Capture is automatic on the microSD card. Opening serial monitor.')
+    monitor()
 def monitor(): idf('-p',get_port(),'monitor')
 def pictures():
-    d=ROOT/'captures'/model(); d.mkdir(parents=True,exist_ok=True); os.startfile(d)
+    print('Pictures are on the microSD card in captures/. Power off the ESP32 before removing the card.')
 def settings():
     f=ROOT/'main/yolo_detect.hpp'; s=f.read_text()
     for name,label in [('m_score_thr','YOLO confidence'),('m_nms_thr','YOLO NMS IoU')]:
@@ -105,7 +103,7 @@ def run(action):
 def main():
     action=sys.argv[1] if len(sys.argv)>1 else 'menu'
     if action!='menu': run(action); return
-    labels=['Select model','Select port','Build','Build and flash','Start capture','Serial monitor','Open pictures','YOLO thresholds','Setup / verify']
+    labels=['Select model','Select port','Build','Build and flash','Monitor SD capture','Serial monitor','SD picture location','YOLO thresholds','Setup / verify']
     while True:
         print(f'\nModel: {model()} | Port: {state.get("port","not selected")}')
         selected=choose('Pedestrian control panel',labels)

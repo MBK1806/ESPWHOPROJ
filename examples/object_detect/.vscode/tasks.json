@@ -111,7 +111,7 @@
       }
     },
     {
-      "label": "Pedestrian: Start capture",
+      "label": "Pedestrian: Monitor SD capture",
       "type": "process",
       "command": "python",
       "args": [
@@ -153,7 +153,7 @@
       }
     },
     {
-      "label": "Pedestrian: Open pictures",
+      "label": "Pedestrian: SD picture location",
       "type": "process",
       "command": "python",
       "args": [

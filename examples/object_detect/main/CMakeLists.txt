@@ -18,4 +18,6 @@ if(ACTIVE_MODEL_LINE MATCHES "MODEL_YOLOV8$")
 
 elseif(ACTIVE_MODEL_LINE MATCHES "MODEL_YOLOV9$")
     target_add_binary_data(${COMPONENT_LIB} "models/yolov9t_split_s3.espdl" BINARY)
+elseif(ACTIVE_MODEL_LINE MATCHES "MODEL_YOLO11$")
+    target_add_binary_data(${COMPONENT_LIB} "models/yolo11n_split_s3.espdl" BINARY)
 endif()
