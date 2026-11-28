@@ -11,7 +11,9 @@
 #include "freertos/task.h"
 #include "freertos/queue.h"
 #include "esp_jpeg_enc.h"
-#include "mbedtls/base64.h"
+#include <sys/stat.h>
+#include <cerrno>
+#include <unistd.h>
 
 namespace who {
 namespace detect {
@@ -210,7 +212,7 @@ static void draw_confidence_label(
 }
 
 
-static void capture_sender_task(void *arg)
+static void capture_storage_task(void *arg)
 {
     CaptureFrame frame;
 
@@ -283,54 +285,45 @@ static void capture_sender_task(void *arg)
                      "JPEG: %u -> %d bytes, encoding %.2f ms",
                      frame.size, jpeg_size, encoding_ms);
 
-            printf("\nIMG_BEGIN %u %u %d\n",
-                   frame.width,
-                   frame.height,
-                   jpeg_size);
+            const char *directory = CONFIG_BSP_SD_MOUNT_POINT "/captures";
+            if (mkdir(directory, 0775) != 0 && errno != EEXIST) {
+                ESP_LOGE("CAPTURE", "Cannot create capture directory: %d", errno);
+                heap_caps_free(jpeg_buffer);
+                continue;
+            }
 
-            bool transmission_ok = true;
-
-            for (unsigned offset = 0;
-                 offset < (unsigned)jpeg_size;
-                 offset += 192) {
-
-                unsigned count = std::min(
-                    192u,
-                    (unsigned)jpeg_size - offset
-                );
-
-                unsigned char encoded[257];
-                size_t encoded_length = 0;
-
-                int result = mbedtls_base64_encode(
-                    encoded,
-                    sizeof(encoded),
-                    &encoded_length,
-                    jpeg_buffer + offset,
-                    count
-                );
-
-                if (result != 0) {
-                    ESP_LOGE("CAPTURE", "Base64 encoding failed");
-                    transmission_ok = false;
+            // Short FAT-compatible names; never overwrite an existing capture.
+            static unsigned long next_id = 1;
+            char path[128];
+            struct stat info;
+            bool available = false;
+            while (next_id <= 9999999UL) {
+                snprintf(path, sizeof(path), "%s/C%07lu.JPG", directory, next_id++);
+                if (stat(path, &info) != 0) {
+                    available = (errno == ENOENT);
                     break;
                 }
-
-                printf("IMG_DATA %u %.*s\n",
-                       offset,
-                       (int)encoded_length,
-                       (const char *)encoded);
-
-                vTaskDelay(1);
             }
-
-            if (transmission_ok) {
-                printf("IMG_END\n");
+            if (!available) {
+                ESP_LOGE("CAPTURE", "Cannot allocate capture filename");
+                heap_caps_free(jpeg_buffer);
+                continue;
+            }
+            FILE *file = fopen(path, "wb");
+            if (file == nullptr) {
+                ESP_LOGE("CAPTURE", "Cannot open %s: %d", path, errno);
             } else {
-                printf("IMG_ABORT\n");
+                bool ok = fwrite(jpeg_buffer, 1, jpeg_size, file) == (size_t)jpeg_size;
+                if (fflush(file) != 0) ok = false;
+                if (fsync(fileno(file)) != 0) ok = false;
+                if (fclose(file) != 0) ok = false;
+                if (ok) {
+                    ESP_LOGI("CAPTURE", "Saved %s (%d bytes)", path, jpeg_size);
+                } else {
+                    ESP_LOGE("CAPTURE", "Write failed: %s", path);
+                    unlink(path);
+                }
             }
-
-            fflush(stdout);
 
             heap_caps_free(jpeg_buffer);
         }
@@ -557,8 +550,8 @@ void WhoDetectResultLCDDisp::lcd_disp_cb(VideoCapture::Frame *fb)
 
             if (capture_queue != nullptr) {
                 if (xTaskCreate(
-                    capture_sender_task,
-                    "capture_sender",
+                    capture_storage_task,
+                    "capture_storage",
                     4096,
                     nullptr,
                     1,
