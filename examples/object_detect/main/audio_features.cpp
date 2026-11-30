@@ -48,8 +48,22 @@ bool audio_features_init() {
     for(int j=0;j<N;j++) win[j]=0.5f-0.5f*cosf(6.283185307179586f*j/N);
     return true;
 }
-bool audio_all_features(const int16_t *pcm,float out[62]) {
+static const float delta_weights[] = {
+-6.666666667e-02f,-5.000000000e-02f,-3.333333333e-02f,-1.666666667e-02f,1.057190667e-17f,1.666666667e-02f,3.333333333e-02f,5.000000000e-02f,6.666666667e-02f,-6.666666667e-02f,-5.000000000e-02f,-3.333333333e-02f,-1.666666667e-02f,1.057190667e-17f,1.666666667e-02f,3.333333333e-02f,
+5.000000000e-02f,6.666666667e-02f,-6.666666667e-02f,-5.000000000e-02f,-3.333333333e-02f,-1.666666667e-02f,1.057190667e-17f,1.666666667e-02f,3.333333333e-02f,5.000000000e-02f,6.666666667e-02f,-6.666666667e-02f,-5.000000000e-02f,-3.333333333e-02f,-1.666666667e-02f,1.057190667e-17f,
+1.666666667e-02f,3.333333333e-02f,5.000000000e-02f,6.666666667e-02f,-6.666666667e-02f,-5.000000000e-02f,-3.333333333e-02f,-1.666666667e-02f,-1.040834086e-17f,1.666666667e-02f,3.333333333e-02f,5.000000000e-02f,6.666666667e-02f,-6.666666667e-02f,-5.000000000e-02f,-3.333333333e-02f,
+-1.666666667e-02f,1.057190667e-17f,1.666666667e-02f,3.333333333e-02f,5.000000000e-02f,6.666666667e-02f,-6.666666667e-02f,-5.000000000e-02f,-3.333333333e-02f,-1.666666667e-02f,1.057190667e-17f,1.666666667e-02f,3.333333333e-02f,5.000000000e-02f,6.666666667e-02f,-6.666666667e-02f,
+-5.000000000e-02f,-3.333333333e-02f,-1.666666667e-02f,1.057190667e-17f,1.666666667e-02f,3.333333333e-02f,5.000000000e-02f,6.666666667e-02f,-6.666666667e-02f,-5.000000000e-02f,-3.333333333e-02f,-1.666666667e-02f,1.057190667e-17f,1.666666667e-02f,3.333333333e-02f,5.000000000e-02f,
+6.666666667e-02f,6.060606061e-02f,1.515151515e-02f,-1.731601732e-02f,-3.679653680e-02f,-4.329004329e-02f,-3.679653680e-02f,-1.731601732e-02f,1.515151515e-02f,6.060606061e-02f,6.060606061e-02f,1.515151515e-02f,-1.731601732e-02f,-3.679653680e-02f,-4.329004329e-02f,-3.679653680e-02f,
+-1.731601732e-02f,1.515151515e-02f,6.060606061e-02f,6.060606061e-02f,1.515151515e-02f,-1.731601732e-02f,-3.679653680e-02f,-4.329004329e-02f,-3.679653680e-02f,-1.731601732e-02f,1.515151515e-02f,6.060606061e-02f,6.060606061e-02f,1.515151515e-02f,-1.731601732e-02f,-3.679653680e-02f,
+-4.329004329e-02f,-3.679653680e-02f,-1.731601732e-02f,1.515151515e-02f,6.060606061e-02f,6.060606061e-02f,1.515151515e-02f,-1.731601732e-02f,-3.679653680e-02f,-4.329004329e-02f,-3.679653680e-02f,-1.731601732e-02f,1.515151515e-02f,6.060606061e-02f,6.060606061e-02f,1.515151515e-02f,
+-1.731601732e-02f,-3.679653680e-02f,-4.329004329e-02f,-3.679653680e-02f,-1.731601732e-02f,1.515151515e-02f,6.060606061e-02f,6.060606061e-02f,1.515151515e-02f,-1.731601732e-02f,-3.679653680e-02f,-4.329004329e-02f,-3.679653680e-02f,-1.731601732e-02f,1.515151515e-02f,6.060606061e-02f,
+6.060606061e-02f,1.515151515e-02f,-1.731601732e-02f,-3.679653680e-02f,-4.329004329e-02f,-3.679653680e-02f,-1.731601732e-02f,1.515151515e-02f,6.060606061e-02f,6.060606061e-02f,1.515151515e-02f,-1.731601732e-02f,-3.679653680e-02f,-4.329004329e-02f,-3.679653680e-02f,-1.731601732e-02f,
+1.515151515e-02f,6.060606061e-02f};
+
+bool audio_all_features(const int16_t *pcm,float out[62], float *enh) {
     if(!pcm || !out || !fft || !win || !mag) return false;
+    static float mf[20][216], valley[7][216], peak[7][216];
     double sums[5]={}, squares[5]={};
     int np=0; float maxdb=-100.0f;
     constexpr int frames=1+AUDIO_SAMPLES/H;
@@ -66,6 +80,7 @@ bool audio_all_features(const int16_t *pcm,float out[62]) {
         reference_fft(fft);
         double total=0, weighted=0;
         for(int k=0;k<B;k++) { mag[k]=hypotf(fft[2*k],fft[2*k+1]); total+=mag[k]; weighted+=mag[k]*(k*DF); }
+        if(enh) { static float tmp[B]; for(int b=0;b<7;b++){float lo=b?200.0f*(1<<(b-1)):0, hi=200.0f*(1<<b); int first=0,last=B-1; while(first<B && first*DF<lo)first++; while(last>=0 && last*DF>hi)last--; if(b>0 && first>0)first--; if(b==6)last=B-1; int n=last-first+1; int q=std::max(1,(int)nearbyintf(n*0.02f)); if(b<6)n--; for(int i=0;i<n;i++)tmp[i]=mag[first+i]; std::sort(tmp,tmp+n); float l=0,h=0;for(int i=0;i<q;i++){l+=tmp[i];h+=tmp[n-1-i];} valley[b][t]=l/q;peak[b][t]=h/q; }}
         double centroid=total>0?weighted/total:0, variance=0, cumulative=0, rolloff=0;
         bool found=false;
         for(int k=0;k<B;k++) {
@@ -92,7 +107,7 @@ bool audio_all_features(const int16_t *pcm,float out[62]) {
     for(int k=0;k<20;k++) {
         float weights[M]; for(int m=0;m<M;m++) weights[m]=cosf(3.141592653589793f*k*(m+0.5f)/M)*sqrtf((k?2.0f:1.0f)/M);
         double sum=0, sq=0;
-        for(int t=0;t<T;t++){float v=0; for(int m=0;m<M;m++) v+=weights[m]*std::max(mel[t*M+m],maxdb-80); sum+=v; sq+=(double)v*v;}
+        for(int t=0;t<T;t++){float v=0; for(int m=0;m<M;m++) v+=weights[m]*std::max(mel[t*M+m],maxdb-80); mf[k][t]=v; sum+=v; sq+=(double)v*v;}
         double mean=sum/T; out[2*k]=mean; out[2*k+1]=sqrt(std::max(0.0,sq/T-mean*mean)); vTaskDelay(2);
     }
     // Librosa chroma tuning: median peak magnitude, 100-bin pitch residual histogram.
@@ -120,6 +135,38 @@ bool audio_all_features(const int16_t *pcm,float out[62]) {
     double cs[12]={};
     for(int t=0;t<T;t++){float v[12]={}; for(int k=0;k<B;k++)for(int c=0;c<12;c++)v[c]+=power[t*B+k]*ch[k*12+c]; float mx=*std::max_element(v,v+12); if(mx>0)for(int c=0;c<12;c++)cs[c]+=v[c]/mx; vTaskDelay(2);}
     heap_caps_free(ch); for(int c=0;c<12;c++)out[40+c]=cs[c]/T;
+    if (enh) {
+        for (int k=0;k<20;k++) {
+            double s1=0,q1=0,s2=0,q2=0;
+            for(int t=0;t<T;t++) {
+                int start=std::max(0,std::min(T-9,t-4));
+                double d1=0,d2=0;
+                for(int j=0;j<9;j++) {
+                    double x=j-4, v=mf[k][start+j];
+                    d1+=x*v/60.0;
+                    d2+=(x*x-60.0/9.0)*v*2.0/308.0;
+                }
+                s1+=d1; q1+=d1*d1; s2+=d2; q2+=d2*d2;
+            }
+            enh[2*k]=s1/T; enh[2*k+1]=sqrt(std::max(0.0,q1/T-(s1/T)*(s1/T)));
+            enh[40+2*k]=s2/T; enh[41+2*k]=sqrt(std::max(0.0,q2/T-(s2/T)*(s2/T)));
+            vTaskDelay(2);
+        }
+        float maxp=-100, maxv=-100;
+        for(int b=0;b<7;b++) for(int t=0;t<T;t++) {
+            peak[b][t]=10*log10f(std::max(1e-10f,peak[b][t]));
+            valley[b][t]=10*log10f(std::max(1e-10f,valley[b][t]));
+            maxp=std::max(maxp,peak[b][t]); maxv=std::max(maxv,valley[b][t]);
+        }
+        for(int b=0;b<7;b++) {
+            double sum=0,sq=0;
+            for(int t=0;t<T;t++) {
+                double v=std::max(peak[b][t],maxp-80)-std::max(valley[b][t],maxv-80);
+                sum+=v; sq+=v*v;
+            }
+            enh[80+2*b]=sum/T; enh[81+2*b]=sqrt(std::max(0.0,sq/T-(sum/T)*(sum/T)));
+        }
+    }
     return true;
 }
 
