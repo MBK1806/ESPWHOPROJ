@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <cstring>
 #include <algorithm>
+#include <cstdio>
 static const char *TAG="AUDIO_PROBE";
 static void audio_task(void *) {
     auto mic=bsp_audio_codec_microphone_init();
@@ -23,17 +24,23 @@ static void audio_task(void *) {
     ESP_LOGI(TAG,"FFT initialized: 2048 points; recording 5-second windows");
     static int16_t samples[1024];
     int used=0;
-    const char *names[]={"centroid","bandwidth","rolloff","zcr","rms"};
     while(true) {
         rc=esp_codec_dev_read(mic,samples,sizeof(samples));
         if(rc!=0) { ESP_LOGE(TAG,"Read failed: %d",rc); used=0; vTaskDelay(pdMS_TO_TICKS(500)); continue; }
         int take=std::min(1024,AUDIO_SAMPLES-used);
         memcpy(pcm+used,samples,take*sizeof(int16_t)); used+=take;
         if(used==AUDIO_SAMPLES) {
-            float f[10];
-            if(audio_spectral_features(pcm,f)) {
-                ESP_LOGI(TAG,"FEATURES: 10 values, 216 frames");
-                for(int k=0;k<5;k++) ESP_LOGI(TAG,"%s mean=%.7f std=%.7f",names[k],f[2*k],f[2*k+1]);
+            float f[62];
+            TickType_t start=xTaskGetTickCount();
+            if(audio_all_features(pcm,f)) {
+                FILE *raw=fopen("/sdcard/AUDTEST.RAW","wb");
+                if(raw){size_t n=fwrite(pcm,sizeof(int16_t),AUDIO_SAMPLES,raw); fclose(raw); if(n!=AUDIO_SAMPLES) ESP_LOGW(TAG,"Incomplete RAW file");}
+                ESP_LOGI(TAG,"FEATURES: 62 values; cluster=%d (provisional); elapsed=%lld ms",audio_cluster(f),(long long)((xTaskGetTickCount()-start)*portTICK_PERIOD_MS));
+                FILE *csv=fopen("/sdcard/AUDFEAT.CSV","w");
+                if(csv){for(int i=0;i<62;i++)fprintf(csv,"%s%.9g",i?",":"",f[i]); fprintf(csv,"\n"); fclose(csv);}
+                for(int i=0;i<62;i++) ESP_LOGI(TAG,"feature[%d]=%.7f",i,f[i]);
+                ESP_LOGI(TAG,"VALIDATION FILES WRITTEN");
+                vTaskDelay(pdMS_TO_TICKS(10000));
             } else ESP_LOGE(TAG,"Feature extraction failed");
             used=0;
         }
