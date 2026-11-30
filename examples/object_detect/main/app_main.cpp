@@ -1,4 +1,5 @@
 #include "frame_cap_pipeline.hpp"
+#include "audio_probe.hpp"
 #include "model_selection.hpp"
 #if ACTIVE_MODEL != MODEL_PICO
 #include "yolo_detect.hpp"
@@ -83,6 +84,7 @@ ESP_ERROR_CHECK(bsp_sdcard_mount());
 #endif
 
     run_detect_lcd();
+    start_audio_probe();
     // try this if you don't have a lcd.
     // run_detect_term();
 }

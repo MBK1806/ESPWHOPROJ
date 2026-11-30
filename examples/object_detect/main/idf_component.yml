@@ -3,3 +3,4 @@ dependencies:
     version: '*'
   pedestrian_detect:
     version: '*'
+  espressif/esp-dsp: '*'

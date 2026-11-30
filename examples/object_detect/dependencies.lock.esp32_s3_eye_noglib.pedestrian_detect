@@ -70,6 +70,16 @@ dependencies:
     - esp32s3
     - esp32s31
     version: 3.3.15
+  espressif/esp-dsp:
+    component_hash: ed9ac175b14e0414399a2b33c525579414b5bad19a2a67b12ea212def96f9a98
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=4.2'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.8.2
   espressif/esp32_s3_eye_noglib:
     component_hash: f75fafe75830fb4139ba7f222557444934fcab637f79497b99dfccb2950d4d72
     dependencies:
@@ -324,6 +334,7 @@ dependencies:
 direct_dependencies:
 - esp_video_cxx
 - espressif/esp-dl
+- espressif/esp-dsp
 - espressif/esp32_s3_eye_noglib
 - espressif/esp_video
 - espressif/pedestrian_detect
@@ -332,6 +343,6 @@ direct_dependencies:
 - who_frame_lcd_disp
 - who_lcd
 - who_task
-manifest_hash: e5d838b7bf29593ebaaf601b696f1e2f4844b7ab2700a230d44330283e38f6b1
+manifest_hash: 8292d30db563876c9a883df2e3d43e3d2fc877e081377b90de4bff56ad431987
 target: esp32s3
 version: 2.0.0

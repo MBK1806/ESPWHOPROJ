@@ -2,7 +2,7 @@ set(src_dirs        ./)
 
 set(include_dirs    ./)
 
-set(requires who_detect_app)
+set(requires who_detect_app espressif__esp_codec_dev espressif__esp32_s3_eye_noglib)
 
 set(detect_component ${DETECT_MODEL} espressif__${DETECT_MODEL})
 
