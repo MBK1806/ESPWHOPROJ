@@ -1,5 +1,6 @@
 #include "frame_cap_pipeline.hpp"
 #include "audio_probe.hpp"
+#include "detection_selection.hpp"
 #include "model_selection.hpp"
 #if ACTIVE_MODEL != MODEL_PICO
 #include "yolo_detect.hpp"
@@ -74,7 +75,9 @@ void run_detect_term()
 extern "C" void app_main(void)
 {
     vTaskPrioritySet(xTaskGetCurrentTaskHandle(), 5);
-ESP_ERROR_CHECK(bsp_sdcard_mount());
+#if ACTIVE_DETECTION_MODE != MODE_AUDIO
+    ESP_ERROR_CHECK(bsp_sdcard_mount());
+#endif
 
 // close led
 #ifdef BSP_BOARD_ESP32_S3_EYE
@@ -83,8 +86,12 @@ ESP_ERROR_CHECK(bsp_sdcard_mount());
     ESP_ERROR_CHECK(bsp_led_set(leds[0], false));
 #endif
 
+#if ACTIVE_DETECTION_MODE != MODE_AUDIO
     run_detect_lcd();
+#endif
+#if ACTIVE_DETECTION_MODE != MODE_VISUAL
     start_audio_probe();
+#endif
     // try this if you don't have a lcd.
     // run_detect_term();
 }

@@ -1,0 +1,9 @@
+#pragma once
+#define MODE_VISUAL 1
+#define MODE_AUDIO 2
+#define MODE_BOTH 3
+#define AUDIO_KMEANS 1
+#define AUDIO_SVM 2
+#define AUDIO_BOTH 3
+#define ACTIVE_DETECTION_MODE MODE_BOTH
+#define ACTIVE_AUDIO_MODEL AUDIO_SVM
