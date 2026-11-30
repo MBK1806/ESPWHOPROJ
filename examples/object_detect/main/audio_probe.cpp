@@ -38,9 +38,9 @@ static void audio_task(void *) {
                 ESP_LOGI(TAG,"FEATURES: 62 values; cluster=%d (provisional); elapsed=%lld ms",audio_cluster(f),(long long)((xTaskGetTickCount()-start)*portTICK_PERIOD_MS));
                 FILE *csv=fopen("/sdcard/AUDFEAT.CSV","w");
                 if(csv){for(int i=0;i<62;i++)fprintf(csv,"%s%.9g",i?",":"",f[i]); fprintf(csv,"\n"); fclose(csv);}
-                for(int i=0;i<62;i++) ESP_LOGI(TAG,"feature[%d]=%.7f",i,f[i]);
-                ESP_LOGI(TAG,"VALIDATION FILES WRITTEN");
-                vTaskDelay(pdMS_TO_TICKS(10000));
+                //for(int i=0;i<62;i++) ESP_LOGI(TAG,"feature[%d]=%.7f",i,f[i]);
+                //ESP_LOGI(TAG,"VALIDATION FILES WRITTEN");
+                //vTaskDelay(pdMS_TO_TICKS(10000));
             } else ESP_LOGE(TAG,"Feature extraction failed");
             used=0;
         }
@@ -48,5 +48,15 @@ static void audio_task(void *) {
     }
 }
 void start_audio_probe() {
-    if(xTaskCreate(audio_task,"audio_probe",8192,nullptr,3,nullptr)!=pdPASS) ESP_LOGE(TAG,"Task creation failed");
+    if(xTaskCreatePinnedToCore(
+        audio_task,
+        "audio_probe",
+        8192,
+        nullptr,
+        3,
+        nullptr,
+        0
+    ) != pdPASS) {
+        ESP_LOGE(TAG,"Task creation failed");
+    }
 }
