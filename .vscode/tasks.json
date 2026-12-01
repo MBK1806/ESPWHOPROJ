@@ -3,10 +3,13 @@
   "tasks": [
     {
       "label": "Pedestrian: Control panel",
-      "type": "process",
-      "command": "python",
+      "type": "shell",
+      "command": "cmd.exe",
       "args": [
-        "${workspaceFolder}/examples/object_detect/pedestrian_control.py",
+        "/d",
+        "/c",
+        "call",
+        "${workspaceFolder}/examples/object_detect/launch_control.cmd",
         "menu"
       ],
       "options": {
@@ -27,11 +30,38 @@
       }
     },
     {
-      "label": "Pedestrian: Select model",
-      "type": "process",
-      "command": "python",
+      "label": "Pedestrian: Setup / verify",
+      "type": "shell",
+      "command": "cmd.exe",
       "args": [
-        "${workspaceFolder}/examples/object_detect/pedestrian_control.py",
+        "/d",
+        "/c",
+        "call",
+        "${workspaceFolder}/examples/object_detect/launch_control.cmd",
+        "setup"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/examples/object_detect"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      }
+    },
+    {
+      "label": "Pedestrian: Select model",
+      "type": "shell",
+      "command": "cmd.exe",
+      "args": [
+        "/d",
+        "/c",
+        "call",
+        "${workspaceFolder}/examples/object_detect/launch_control.cmd",
         "model"
       ],
       "options": {
@@ -48,11 +78,38 @@
       }
     },
     {
-      "label": "Pedestrian: Select serial port",
-      "type": "process",
-      "command": "python",
+      "label": "Pedestrian: Detection settings",
+      "type": "shell",
+      "command": "cmd.exe",
       "args": [
-        "${workspaceFolder}/examples/object_detect/pedestrian_control.py",
+        "/d",
+        "/c",
+        "call",
+        "${workspaceFolder}/examples/object_detect/launch_control.cmd",
+        "settings"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/examples/object_detect"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      }
+    },
+    {
+      "label": "Pedestrian: Select serial port",
+      "type": "shell",
+      "command": "cmd.exe",
+      "args": [
+        "/d",
+        "/c",
+        "call",
+        "${workspaceFolder}/examples/object_detect/launch_control.cmd",
         "port"
       ],
       "options": {
@@ -70,10 +127,13 @@
     },
     {
       "label": "Pedestrian: Build",
-      "type": "process",
-      "command": "python",
+      "type": "shell",
+      "command": "cmd.exe",
       "args": [
-        "${workspaceFolder}/examples/object_detect/pedestrian_control.py",
+        "/d",
+        "/c",
+        "call",
+        "${workspaceFolder}/examples/object_detect/launch_control.cmd",
         "build"
       ],
       "options": {
@@ -91,10 +151,13 @@
     },
     {
       "label": "Pedestrian: Build and flash",
-      "type": "process",
-      "command": "python",
+      "type": "shell",
+      "command": "cmd.exe",
       "args": [
-        "${workspaceFolder}/examples/object_detect/pedestrian_control.py",
+        "/d",
+        "/c",
+        "call",
+        "${workspaceFolder}/examples/object_detect/launch_control.cmd",
         "flash"
       ],
       "options": {
@@ -111,32 +174,14 @@
       }
     },
     {
-      "label": "Pedestrian: Start capture",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "${workspaceFolder}/examples/object_detect/pedestrian_control.py",
-        "capture"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}/examples/object_detect"
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "focus": true
-      },
-      "runOptions": {
-        "instanceLimit": 1
-      }
-    },
-    {
       "label": "Pedestrian: Serial monitor",
-      "type": "process",
-      "command": "python",
+      "type": "shell",
+      "command": "cmd.exe",
       "args": [
-        "${workspaceFolder}/examples/object_detect/pedestrian_control.py",
+        "/d",
+        "/c",
+        "call",
+        "${workspaceFolder}/examples/object_detect/launch_control.cmd",
         "monitor"
       ],
       "options": {
@@ -153,54 +198,39 @@
       }
     },
     {
+      "label": "Pedestrian: Start capture",
+      "type": "shell",
+      "command": "cmd.exe",
+      "args": [
+        "/d",
+        "/c",
+        "call",
+        "${workspaceFolder}/examples/object_detect/launch_control.cmd",
+        "capture"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/examples/object_detect"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      }
+    },
+    {
       "label": "Pedestrian: Open pictures",
-      "type": "process",
-      "command": "python",
+      "type": "shell",
+      "command": "cmd.exe",
       "args": [
-        "${workspaceFolder}/examples/object_detect/pedestrian_control.py",
+        "/d",
+        "/c",
+        "call",
+        "${workspaceFolder}/examples/object_detect/launch_control.cmd",
         "pictures"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}/examples/object_detect"
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "focus": true
-      },
-      "runOptions": {
-        "instanceLimit": 1
-      }
-    },
-    {
-      "label": "Pedestrian: Detection settings",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "${workspaceFolder}/examples/object_detect/pedestrian_control.py",
-        "settings"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}/examples/object_detect"
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "focus": true
-      },
-      "runOptions": {
-        "instanceLimit": 1
-      }
-    },
-    {
-      "label": "Pedestrian: Setup / verify",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "${workspaceFolder}/examples/object_detect/pedestrian_control.py",
-        "setup"
       ],
       "options": {
         "cwd": "${workspaceFolder}/examples/object_detect"

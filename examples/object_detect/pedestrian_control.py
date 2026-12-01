@@ -40,8 +40,12 @@ def dependencies():
         if input('Install pyserial and Pillow? [y/N] ').lower()!='y': raise RuntimeError('Receiver dependencies missing')
         subprocess.run([sys.executable,'-m','pip','install','pyserial','Pillow'],check=True)
 def port():
-    dependencies()
-    from serial.tools.list_ports import comports
+    try:
+        from serial.tools.list_ports import comports
+    except ImportError:
+        value=input("COM port (see Windows Device Manager): ").strip().upper()
+        if not re.fullmatch(r"COM\d+",value): raise ValueError("Expected COM port, e.g. COM6")
+        state["port"]=value; save(); return
     ports=list(comports()); labels=[f'{x.device} — {x.description}' for x in ports]
     choice=choose('Serial port',labels+['Enter port manually'])
     if choice=='Enter port manually': value=input('COM port: ').strip().upper()
@@ -53,32 +57,46 @@ def get_port():
     if not state.get('port'): port()
     if not state.get('port'): raise RuntimeError('No port selected')
     return state['port']
+def candidates():
+    roots=[state.get('idf'),os.environ.get('IDF_PATH')]
+    for base in [Path('C:/Espressif/frameworks'),Path.home()/'esp',Path.home()/'.espressif/frameworks',Path('C:/esp')]:
+        roots.extend(str(x) for x in sorted(base.glob('esp-idf*'),reverse=True))
+    return list(dict.fromkeys(str(Path(x)) for x in roots if x and (Path(x)/'export.bat').is_file()))
+def config():
+    if not (ROOT/'sdkconfig').exists():
+        import shutil
+        shutil.copyfile(ROOT/'sdkconfig.verified',ROOT/'sdkconfig')
+def invoke(folder,*args):
+    env=os.environ.copy()
+    env['PED_IDF_EXPORT']=str(Path(folder)/'export.bat')
+    command='call "%PED_IDF_EXPORT%" && python "%IDF_PATH%\\tools\\idf.py" '+subprocess.list2cmdline(list(args))
+    # A batch file avoids CMD /C nested quotation problems.
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        bat=Path(tmp)/'run_idf.cmd'
+        bat.write_text('@echo off\n'+command+'\nexit /b %errorlevel%\n')
+        subprocess.run([os.environ.get('COMSPEC','cmd.exe'),'/d','/c',str(bat)],cwd=ROOT,env=env,check=True)
 def setup():
-    dependencies()
-    candidates=[Path(os.environ['IDF_PATH'])] if os.environ.get('IDF_PATH') else []
-    candidates+=sorted(Path('C:/Espressif/frameworks').glob('esp-idf-v*'),reverse=True)
-    candidates=[str(x) for x in candidates if (x/'export.bat').exists()]
-    choice=choose('ESP-IDF installation',list(dict.fromkeys(candidates))+['Enter installation folder'])
+    options=candidates()
+    choice=choose('ESP-IDF setup (tested version: 5.5.6)',options+['Enter installation folder','Open official ESP-IDF installer'])
+    if choice=='Open official ESP-IDF installer':
+        import webbrowser
+        webbrowser.open('https://dl.espressif.com/dl/esp-idf/')
+        print('Install ESP-IDF 5.5.6 with ESP32-S3 tools, then run Setup again.')
+        return
     if choice=='Enter installation folder': choice=input('ESP-IDF folder: ').strip().strip('"')
-    if choice:
-        if not (Path(choice)/'export.bat').is_file(): raise RuntimeError('export.bat not found')
-        state['idf']=choice; save()
-    if not (ROOT/'sdkconfig').exists():
-        import shutil
-        shutil.copyfile(ROOT/'sdkconfig.verified',ROOT/'sdkconfig')
-    print('Setup saved. ESP-IDF 5.5.6 is the tested version.')
+    if not choice: return
+    if not (Path(choice)/'export.bat').is_file(): raise RuntimeError('export.bat not found in selected folder')
+    invoke(choice,'--version')
+    state['idf']=choice; save(); config()
+    print('ESP-IDF environment verified and saved.')
 def idf(*args):
-    if not state.get('idf') and not os.environ.get('IDF_PATH'): setup()
-    if not (ROOT/'sdkconfig').exists():
-        import shutil
-        shutil.copyfile(ROOT/'sdkconfig.verified',ROOT/'sdkconfig')
-    if state.get('idf'):
-        export=Path(state['idf'])/'export.bat'
-        if not export.exists(): raise RuntimeError('ESP-IDF setup path invalid; run Setup again')
-        # All arguments are fixed tokens or validated COM ports.
-        command=f'call "{export}" && idf.py '+subprocess.list2cmdline(list(args))
-        subprocess.run(command,shell=True,cwd=ROOT,check=True)
-    else: subprocess.run(['idf.py',*args],cwd=ROOT,check=True)
+    options=candidates()
+    folder=options[0] if options else None
+    if not folder:
+        setup(); folder=state.get('idf')
+    if not folder or not (Path(folder)/'export.bat').is_file(): raise RuntimeError('Install ESP-IDF and run option 1 first.')
+    config(); invoke(folder,*args)
 @contextmanager
 def lock():
     # OS releases lock when process exits, even after task termination.
@@ -116,13 +134,14 @@ def run(action):
 def main():
     action=sys.argv[1] if len(sys.argv)>1 else 'menu'
     if action!='menu': run(action); return
-    labels=['Select model','Select port','Build','Build and flash','Monitor SD capture','Serial monitor','SD picture location','YOLO thresholds','Setup / verify','Select audio model','Select detection mode']
+    menu = [('Setup / repair ESP-IDF environment', 'setup'), ('Select visual model', 'model'), ('Select audio model', 'audio'), ('Select detection mode', 'detection'), ('Configure YOLO thresholds', 'settings'), ('Select COM port', 'port'), ('Build', 'build'), ('Build and flash', 'flash'), ('Serial monitor', 'monitor'), ('Monitor SD capture', 'capture'), ('SD picture location', 'pictures')]
+    labels = [label for label, _ in menu]
     while True:
         print(f'\nModel: {model()} | Port: {state.get("port","not selected")}')
         print('Audio:',selection('ACTIVE_AUDIO_MODEL',AUDIO_MODELS),'| Mode:',selection('ACTIVE_DETECTION_MODE',DETECTION_MODES))
         selected=choose('Pedestrian control panel',labels)
         if not selected: return
-        try: run(list(ACTIONS)[labels.index(selected)])
+        try: run(dict(menu)[selected])
         except (RuntimeError,ValueError,subprocess.CalledProcessError,OSError) as e: print('Error:',e)
 if __name__=='__main__':
     try: main()
