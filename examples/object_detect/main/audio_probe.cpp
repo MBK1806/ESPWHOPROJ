@@ -22,7 +22,7 @@ static void audio_task(void *) {
     rc=esp_codec_dev_set_in_gain(mic,24.0f);
     if(rc!=0) ESP_LOGW(TAG,"Gain setting failed: %d",rc);
     auto pcm=(int16_t*)heap_caps_malloc(AUDIO_SAMPLES*sizeof(int16_t),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
-    if(!pcm || !audio_features_init()) { ESP_LOGE(TAG,"Audio buffer or FFT initialization failed"); heap_caps_free(pcm); esp_codec_dev_close(mic); vTaskDelete(nullptr); return; }
+    if(!pcm || !audio_features_init()) { ESP_LOGE(TAG,"Audio initialization failed: PCM=%p, free PSRAM=%u, largest PSRAM block=%u", (void*)pcm, (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)); heap_caps_free(pcm); esp_codec_dev_close(mic); vTaskDelete(nullptr); return; }
     ESP_LOGI(TAG,"FFT initialized: 2048 points; recording 5-second windows");
     static int16_t samples[1024];
     int used=0;

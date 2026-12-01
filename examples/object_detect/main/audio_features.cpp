@@ -1,5 +1,5 @@
 #include "audio_features.hpp"
-#include "dsps_fft2r.h"
+#include "esp_log.h"
 #include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -36,15 +36,15 @@ static void reference_fft(float *a) {
 }
 bool audio_features_init() {
     if (fft && win && mag && power && mel && peaks && freqs) return true;
-    if (dsps_fft2r_init_fc32(nullptr,N)!=ESP_OK) return false;
-    fft=(float*)heap_caps_malloc(2*N*sizeof(float),MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT);
+    // The portable reference FFT does not require ESP-DSP initialization.
+    fft=(float*)heap_caps_malloc(2*N*sizeof(float),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     win=(float*)heap_caps_malloc(N*sizeof(float),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     mag=(float*)heap_caps_malloc(B*sizeof(float),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     power=(float*)heap_caps_malloc(T*B*sizeof(float),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     mel=(float*)heap_caps_malloc(T*M*sizeof(float),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     peaks=(float*)heap_caps_malloc(T*360*sizeof(float),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     freqs=(float*)heap_caps_malloc(T*360*sizeof(float),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
-    if (!fft || !win || !mag || !power || !mel || !peaks || !freqs) { heap_caps_free(power); heap_caps_free(mel); heap_caps_free(peaks); heap_caps_free(freqs); power=mel=peaks=freqs=nullptr; heap_caps_free(fft); heap_caps_free(win); heap_caps_free(mag); fft=win=mag=nullptr; dsps_fft2r_deinit_fc32(); return false; }
+    if (!fft || !win || !mag || !power || !mel || !peaks || !freqs) { ESP_LOGE("AUDIO_FEATURES", "Allocation failed: fft=%p win=%p mag=%p power=%p mel=%p peaks=%p freqs=%p", (void*)fft,(void*)win,(void*)mag,(void*)power,(void*)mel,(void*)peaks,(void*)freqs); heap_caps_free(power); heap_caps_free(mel); heap_caps_free(peaks); heap_caps_free(freqs); power=mel=peaks=freqs=nullptr; heap_caps_free(fft); heap_caps_free(win); heap_caps_free(mag); fft=win=mag=nullptr;  return false; }
     for(int j=0;j<N;j++) win[j]=0.5f-0.5f*cosf(6.283185307179586f*j/N);
     return true;
 }
