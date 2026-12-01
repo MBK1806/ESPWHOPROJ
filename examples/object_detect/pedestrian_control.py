@@ -1,5 +1,5 @@
 """Native VS Code task controller (Windows). No custom extension required."""
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, shutil
 from pathlib import Path
 from contextlib import contextmanager
 ROOT=Path(__file__).resolve().parent
@@ -76,9 +76,32 @@ def invoke(folder,*args):
         bat=Path(tmp)/'run_idf.cmd'
         bat.write_text('@echo off\n'+command+'\nexit /b %errorlevel%\n')
         subprocess.run([os.environ.get('COMSPEC','cmd.exe'),'/d','/c',str(bat)],cwd=ROOT,env=env,check=True)
+def install_idf():
+    if input('Download ESP-IDF v5.5.6 and ESP32-S3 tools from Espressif/GitHub? [y/N] ').strip().lower() != 'y':
+        return None
+    git = shutil.which('git')
+    if not git:
+        if input('Git is required. Install Git using winget? [y/N] ').strip().lower() != 'y': return None
+        winget = shutil.which('winget')
+        if not winget: raise RuntimeError('winget unavailable. Install Git from https://git-scm.com/download/win and retry.')
+        subprocess.run([winget,'install','--id','Git.Git','--exact','--source','winget','--accept-package-agreements','--accept-source-agreements'],check=True)
+        git = shutil.which('git') or next((str(x) for x in [Path(os.environ.get('ProgramFiles','C:/Program Files'))/'Git/cmd/git.exe',Path(os.environ.get('LOCALAPPDATA',''))/'Programs/Git/cmd/git.exe'] if x.is_file()),None)
+        if not git: raise RuntimeError('Restart VS Code after installing Git and retry setup.')
+    folder = Path.home()/'esp'/'esp-idf-v5.5.6'
+    folder.parent.mkdir(parents=True,exist_ok=True)
+    if not folder.exists():
+        subprocess.run([git,'clone','--branch','v5.5.6','--depth','1','--recursive','--shallow-submodules','https://github.com/espressif/esp-idf.git',str(folder)],check=True)
+    else:
+        tag=subprocess.check_output([git,'-C',str(folder),'describe','--tags','--exact-match'],text=True).strip()
+        if tag!='v5.5.6': raise RuntimeError('Existing installation is not v5.5.6; choose another folder or move it manually.')
+        subprocess.run([git,'-C',str(folder),'submodule','update','--init','--recursive'],check=True)
+    env=os.environ.copy(); env['PATH']=str(Path(git).parent)+os.pathsep+str(Path(sys.executable).parent)+os.pathsep+env.get('PATH','')
+    subprocess.run([os.environ.get('COMSPEC','cmd.exe'),'/d','/c','install.bat','esp32s3'],cwd=folder,env=env,check=True)
+    return str(folder)
 def setup():
     options=candidates()
-    choice=choose('ESP-IDF setup (tested version: 5.5.6)',options+['Enter installation folder','Open official ESP-IDF installer'])
+    choice=choose('ESP-IDF setup (required version: 5.5.6)',options+['Install / repair ESP-IDF 5.5.6 automatically','Enter installation folder','Open official ESP-IDF installer'])
+    if choice=='Install / repair ESP-IDF 5.5.6 automatically': choice=install_idf()
     if choice=='Open official ESP-IDF installer':
         import webbrowser
         webbrowser.open('https://dl.espressif.com/dl/esp-idf/')
@@ -89,7 +112,7 @@ def setup():
     if not (Path(choice)/'export.bat').is_file(): raise RuntimeError('export.bat not found in selected folder')
     invoke(choice,'--version')
     state['idf']=choice; save(); config()
-    print('ESP-IDF environment verified and saved.')
+    print('ESP-IDF environment verified and saved. Confirm version 5.5.6 above.')
 def idf(*args):
     options=candidates()
     folder=options[0] if options else None
