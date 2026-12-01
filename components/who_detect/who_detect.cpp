@@ -61,6 +61,7 @@ void WhoDetect::task()
 {
     TickType_t last_wake_time = xTaskGetTickCount();
     while (true) {
+        vTaskDelay(2);
         EventBits_t event_bits =
             xEventGroupWaitBits(m_event_group, NEW_FRAME | TASK_PAUSE | TASK_STOP, pdTRUE, pdFALSE, portMAX_DELAY);
         if (event_bits & TASK_STOP) {

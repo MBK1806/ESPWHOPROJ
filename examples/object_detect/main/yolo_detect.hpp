@@ -11,8 +11,8 @@ private:
 
     std::list<dl::detect::result_t> m_results;
 
-    float m_score_thr = 0.8500f;
-    float m_nms_thr = 0.8000f;
+    float m_score_thr = 0.5000f;
+    float m_nms_thr = 0.5000f;
 
     int m_input_w = 0;
     int m_input_h = 0;

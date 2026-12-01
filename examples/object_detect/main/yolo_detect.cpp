@@ -1,5 +1,3 @@
-#include "driver/gpio.h"
-#define PEDESTRIAN_LED_GPIO GPIO_NUM_21
 #include "yolo_detect.hpp"
 #include "model_selection.hpp"
 #include "esp_log.h"
@@ -477,30 +475,14 @@ void YoloDetect::postprocess(
 std::list<dl::detect::result_t> &YoloDetect::run(
     const dl::image::img_t &img)
 {
-    static bool led_initialized = false;
-
-    if (!led_initialized) {
-        gpio_reset_pin(PEDESTRIAN_LED_GPIO);
-        gpio_set_direction(PEDESTRIAN_LED_GPIO, GPIO_MODE_OUTPUT);
-        gpio_set_level(PEDESTRIAN_LED_GPIO, 0);
-        led_initialized = true;
-    }
-
     m_results.clear();
 
-    if (!preprocess(img)) {
-        gpio_set_level(PEDESTRIAN_LED_GPIO, 0);
+    if (!preprocess(img))
         return m_results;
-    }
 
     m_model->run();
 
     postprocess(img);
-
-    gpio_set_level(
-        PEDESTRIAN_LED_GPIO,
-        m_results.empty() ? 0 : 1
-    );
 
     return m_results;
 }
