@@ -67,15 +67,19 @@ def config():
         import shutil
         shutil.copyfile(ROOT/'sdkconfig.verified',ROOT/'sdkconfig')
 def invoke(folder,*args):
-    env=os.environ.copy()
-    env['PED_IDF_EXPORT']=str(Path(folder)/'export.bat')
-    command='call "%PED_IDF_EXPORT%" && python "%IDF_PATH%\\tools\\idf.py" '+subprocess.list2cmdline(list(args))
-    # A batch file avoids CMD /C nested quotation problems.
+    folder=Path(folder).resolve()
+    export=folder/'export.bat'
+    script=folder/'tools'/'idf.py'
+    if not export.is_file() or not script.is_file():
+        raise RuntimeError('Incomplete ESP-IDF installation: '+str(folder))
     import tempfile
+    # Literal absolute paths: no dependency on CMD variable expansion.
+    command='python "'+str(script)+'" '+subprocess.list2cmdline(list(args))
+    print('ESP-IDF launcher v3:',script,flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         bat=Path(tmp)/'run_idf.cmd'
-        bat.write_text('@echo off\n'+command+'\nexit /b %errorlevel%\n')
-        subprocess.run([os.environ.get('COMSPEC','cmd.exe'),'/d','/c',str(bat)],cwd=ROOT,env=env,check=True)
+        bat.write_text('@echo off\ncall "'+str(export)+'"\nif errorlevel 1 exit /b %errorlevel%\ncd /d "'+str(ROOT)+'"\nif errorlevel 1 exit /b %errorlevel%\n'+command+'\nexit /b %errorlevel%\n')
+        subprocess.run([os.environ.get('COMSPEC','cmd.exe'),'/d','/c',str(bat)],cwd=ROOT,check=True)
 def install_idf():
     if input('Download ESP-IDF v5.5.6 and ESP32-S3 tools from Espressif/GitHub? [y/N] ').strip().lower() != 'y':
         return None
